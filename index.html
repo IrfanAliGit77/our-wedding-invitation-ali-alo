@@ -1689,8 +1689,24 @@
     AOS.init({ duration: 800, once: true, offset: 60 });
     lucide.createIcons();
     
-    const params = new URLSearchParams(window.location.search);
-    const guestName = params.get('to');
+    // Nama tamu dari ?to=Nama, atau dari #Nama / #to=Nama (untuk link bit.ly,
+    // karena Bitly tidak meneruskan ?to= tapi browser tetap membawa bagian #)
+    function readGuestName() {
+        const fromQuery = new URLSearchParams(window.location.search).get('to');
+        if (fromQuery) return fromQuery;
+        let h = window.location.hash.replace(/^#/, '');
+        if (!h) return null;
+        if (/^to=/i.test(h)) {
+            h = new URLSearchParams(h).get('to') || '';
+        } else {
+            try { h = decodeURIComponent(h.replace(/\+/g, ' ')); } catch (e) {}
+        }
+        h = h.trim();
+        if (!h || document.getElementById(h)) return null; // #rsvp, #camera, dll = anchor biasa
+        history.replaceState(null, '', window.location.pathname + '?to=' + encodeURIComponent(h));
+        return h;
+    }
+    const guestName = readGuestName();
     if (guestName) {
         const decoded = decodeURIComponent(guestName.replace(/\+/g, ' '));
         document.getElementById('guest-display').textContent = decoded;
